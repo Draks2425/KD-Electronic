@@ -530,7 +530,7 @@ function App() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [formSent, setFormSent] = useState(false)
   const [cookiesVisible, setCookiesVisible] = useState(
-    () => localStorage.getItem('kd-electro-cookies') !== 'accepted'
+    () => !localStorage.getItem('kd-electro-cookies')
   )
   const [privacyOpen, setPrivacyOpen] = useState(false)
 
@@ -560,6 +560,11 @@ function App() {
 
   const acceptCookies = () => {
     localStorage.setItem('kd-electro-cookies', 'accepted')
+    setCookiesVisible(false)
+  }
+
+  const acceptEssentialCookies = () => {
+    localStorage.setItem('kd-electro-cookies', 'essential')
     setCookiesVisible(false)
   }
 
@@ -1386,13 +1391,24 @@ function App() {
                       />
                     </label>
 
+                    <label className="form-consent">
+                      <input type="checkbox" required />
+                      <span>
+                        Zapoznałem(-am) się z{' '}
+                        <button
+                          type="button"
+                          className="inline-link-btn"
+                          onClick={() => setPrivacyOpen(true)}
+                        >
+                          Polityką prywatności (RODO)
+                        </button>{' '}
+                        i wyrażam zgodę na kontakt telefoniczny lub mailowy w sprawie wyceny.
+                      </span>
+                    </label>
+
                     <button className="button button-primary submit-button" type="submit">
                       Wyślij zapytanie o wycenę <Icon name="arrow" size={17} />
                     </button>
-                    <p className="form-rodo-hint">
-                      Wysyłając formularz, wyrażasz zgodę na kontakt telefoniczny lub mailowy w celu odpowiedzi
-                      na zapytanie zgodnie z polityką RODO.
-                    </p>
                   </>
                 )}
               </form>
@@ -1652,15 +1668,18 @@ function App() {
       {cookiesVisible && (
         <div className="cookie-banner" role="dialog" aria-label="Zgoda na pliki cookies">
           <div>
-            <strong>Informacja o plikach cookies</strong>
+            <strong>Ustawienia plików cookies i prywatności</strong>
             <p>
-              Ta strona korzysta z plików cookies w celu zapewnienia prawidłowego działania serwisu i wygody
-              użytkowników.
+              Strona korzysta wyłącznie z niezbędnego zapisu w przeglądarce (localStorage), aby zapamiętać
+              Twój wybór — nie używamy reklamowych ani śledzących plików cookies.
             </p>
           </div>
           <div className="cookie-actions">
             <button className="button button-primary" onClick={acceptCookies}>
               Akceptuję
+            </button>
+            <button className="button button-ghost" onClick={acceptEssentialCookies}>
+              Tylko niezbędne
             </button>
             <button className="cookie-settings" onClick={() => setPrivacyOpen(true)}>
               Polityka RODO
@@ -1682,33 +1701,54 @@ function App() {
             <button className="modal-close" onClick={() => setPrivacyOpen(false)} aria-label="Zamknij">
               <Icon name="x" />
             </button>
-            <p className="eyebrow">Informacje prawne</p>
+            <p className="eyebrow">Informacje prawne • art. 13 RODO</p>
             <h2 id="privacy-title">RODO i polityka prywatności</h2>
             <p>
-              Administratorem Twoich danych osobowych jest <strong>KD-ELECTRO Krystian Dudek</strong> z
-              siedzibą przy <strong>ul. Młyńska 49 lok. 5, 43-300 Bielsko-Biała</strong> (NIP: 5472261437,
-              REGON: 545272430).
+              <strong>1. Administrator danych:</strong> <strong>KD-ELECTRO Krystian Dudek</strong>, ul.
+              Młyńska 49 lok. 5, 43-300 Bielsko-Biała (NIP: 5472261437, REGON: 545272430). Kontakt: tel.{' '}
+              <strong>+48 502 424 435</strong>, e-mail: <strong>kontakt@kdelectro.pl</strong>.
             </p>
             <p>
-              Dane przesłane za pośrednictwem formularza kontaktowego lub połączenia telefonicznego (imię, numer
-              telefonu, miejscowość oraz opis zlecenia) przetwarzane są wyłącznie w celu przygotowania wyceny,
-              odpowiedzi na zapytanie ofertowe oraz realizacji zleconej usługi elektroinstalacyjnej.
+              <strong>2. Cel i podstawa prawna:</strong> Dane podane dobrowolnie w formularzu lub rozmowie
+              telefonicznej (imię/firma, numer telefonu, miejscowość, opis zlecenia) przetwarzane są wyłącznie
+              w celu przygotowania wyceny, odpowiedzi na zapytanie oraz realizacji usługi (art. 6 ust. 1 lit. b
+              i f RODO).
             </p>
             <p>
-              Twoje dane nie są przekazywane podmiotom trzecim w celach marketingowych. W każdej chwili
-              przysługuje Ci prawo do dostępu do swoich danych, ich sprostowania lub usunięcia poprzez kontakt
-              telefoniczny pod numerem <strong>+48 502 424 435</strong> lub mailowy na adres{' '}
-              <strong>kontakt@kdelectro.pl</strong>.
+              <strong>3. Okres przechowywania i odbiorcy:</strong> Dane przechowujemy przez okres niezbędny do
+              obsługi zapytania lub realizacji zlecenia oraz wypełnienia obowiązków prawnych. Nie sprzedajemy
+              ani nie przekazujemy danych podmiotom trzecim w celach marketingowych.
             </p>
-            <button
-              className="button button-primary"
-              onClick={() => {
-                acceptCookies()
-                setPrivacyOpen(false)
-              }}
-            >
-              Akceptuję i zamykam
-            </button>
+            <p>
+              <strong>4. Twoje prawa:</strong> Masz prawo dostępu do swoich danych, ich sprostowania,
+              usunięcia, ograniczenia przetwarzania, wniesienia sprzeciwu oraz złożenia skargi do Prezesa
+              Urzędu Ochrony Danych Osobowych (UODO).
+            </p>
+            <p>
+              <strong>5. Cookies i bezpieczeństwo:</strong> Serwis nie wykorzystuje reklamowych ani
+              analitycznych plików cookies. Przeglądarka zapisuje w pamięci lokalnej (localStorage) jedynie
+              informację o Twoim wyborze w banerze cookies.
+            </p>
+            <div className="privacy-modal-actions">
+              <button
+                className="button button-primary"
+                onClick={() => {
+                  acceptCookies()
+                  setPrivacyOpen(false)
+                }}
+              >
+                Akceptuję i zamykam
+              </button>
+              <button
+                className="button button-ghost"
+                onClick={() => {
+                  acceptEssentialCookies()
+                  setPrivacyOpen(false)
+                }}
+              >
+                Tylko niezbędne
+              </button>
+            </div>
           </div>
         </div>
       )}
