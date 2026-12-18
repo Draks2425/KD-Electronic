@@ -529,9 +529,6 @@ function App() {
   const [selectedFormService, setSelectedFormService] = useState('')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [formSent, setFormSent] = useState(false)
-  const [cookiesVisible, setCookiesVisible] = useState(
-    () => !localStorage.getItem('kd-electro-cookies')
-  )
   const [privacyOpen, setPrivacyOpen] = useState(false)
 
   useEffect(() => {
@@ -557,16 +554,6 @@ function App() {
     () => (projectFilter === 'all' ? projects : projects.filter((p) => p.category === projectFilter)),
     [projectFilter]
   )
-
-  const acceptCookies = () => {
-    localStorage.setItem('kd-electro-cookies', 'accepted')
-    setCookiesVisible(false)
-  }
-
-  const acceptEssentialCookies = () => {
-    localStorage.setItem('kd-electro-cookies', 'essential')
-    setCookiesVisible(false)
-  }
 
   const handleAskForService = (serviceTitle: string) => {
     setSelectedFormService(serviceTitle)
@@ -1664,30 +1651,6 @@ function App() {
         </div>
       )}
 
-      {/* Cookie Banner */}
-      {cookiesVisible && (
-        <div className="cookie-banner" role="dialog" aria-label="Zgoda na pliki cookies">
-          <div>
-            <strong>Ustawienia plików cookies i prywatności</strong>
-            <p>
-              Strona korzysta wyłącznie z niezbędnego zapisu w przeglądarce (localStorage), aby zapamiętać
-              Twój wybór — nie używamy reklamowych ani śledzących plików cookies.
-            </p>
-          </div>
-          <div className="cookie-actions">
-            <button className="button button-primary" onClick={acceptCookies}>
-              Akceptuję
-            </button>
-            <button className="button button-ghost" onClick={acceptEssentialCookies}>
-              Tylko niezbędne
-            </button>
-            <button className="cookie-settings" onClick={() => setPrivacyOpen(true)}>
-              Polityka RODO
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Privacy / RODO Modal */}
       {privacyOpen && (
         <div className="modal-backdrop" role="presentation" onClick={() => setPrivacyOpen(false)}>
@@ -1725,28 +1688,13 @@ function App() {
               Urzędu Ochrony Danych Osobowych (UODO).
             </p>
             <p>
-              <strong>5. Cookies i bezpieczeństwo:</strong> Serwis nie wykorzystuje reklamowych ani
-              analitycznych plików cookies. Przeglądarka zapisuje w pamięci lokalnej (localStorage) jedynie
-              informację o Twoim wyborze w banerze cookies.
+              <strong>5. Cookies i bezpieczeństwo:</strong> Serwis nie wykorzystuje reklamowych,
+              analitycznych ani śledzących plików cookies, dlatego nie wymaga wyświetlania wyskakującego banera
+              zgody na cookies.
             </p>
             <div className="privacy-modal-actions">
-              <button
-                className="button button-primary"
-                onClick={() => {
-                  acceptCookies()
-                  setPrivacyOpen(false)
-                }}
-              >
-                Akceptuję i zamykam
-              </button>
-              <button
-                className="button button-ghost"
-                onClick={() => {
-                  acceptEssentialCookies()
-                  setPrivacyOpen(false)
-                }}
-              >
-                Tylko niezbędne
+              <button className="button button-primary" onClick={() => setPrivacyOpen(false)}>
+                Rozumiem, zamknij
               </button>
             </div>
           </div>
