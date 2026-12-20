@@ -519,6 +519,7 @@ const servicedCities = [
 ]
 
 const CURRENT_YEAR = new Date().getFullYear()
+const CONTACT_EMAIL = 'kontakt@kdelectro.pl'
 
 function App() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -529,6 +530,8 @@ function App() {
   const [selectedFormService, setSelectedFormService] = useState('')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [formSent, setFormSent] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
   const [privacyOpen, setPrivacyOpen] = useState(false)
 
   useEffect(() => {
@@ -561,6 +564,57 @@ function App() {
     const contactEl = document.getElementById('kontakt')
     if (contactEl) {
       contactEl.scrollIntoView({ behavior: 'smooth' })
+    }
+  }
+
+  const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const form = event.currentTarget
+    const formData = new FormData(form)
+
+    // Anti-spam honeypot check
+    if (String(formData.get('_honey') || '').trim() !== '') {
+      return
+    }
+
+    setIsSubmitting(true)
+    setFormError(null)
+
+    const payload = {
+      'Imię i nazwisko / Firma': String(formData.get('name') || ''),
+      'Numer telefonu': String(formData.get('phone') || ''),
+      'Miejscowość inwestycji': String(formData.get('city') || 'Nie podano'),
+      'Rodzaj obiektu': String(formData.get('objectType') || ''),
+      'Zakres usług': String(formData.get('service') || 'Nie wybrano'),
+      'Opis zlecenia': String(formData.get('message') || 'Brak opisu'),
+      _subject: `Nowe zapytanie o wycenę — ${String(formData.get('name') || 'KD-ELECTRO')}`,
+      _template: 'table',
+      _captcha: 'false',
+    }
+
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+
+      if (!response.ok) {
+        throw new Error('Request failed')
+      }
+
+      setFormSent(true)
+      form.reset()
+      setSelectedFormService('')
+    } catch {
+      setFormError(
+        `Nie udało się wysłać zgłoszenia automatycznie. Zadzwoń pod +48 502 424 435 lub napisz bezpośrednio na ${CONTACT_EMAIL}.`
+      )
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -1295,13 +1349,15 @@ function App() {
             </div>
 
             <div className="contact-right">
-              <form
-                className="contact-form reveal reveal-delay"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  setFormSent(true)
-                }}
-              >
+              <form className="contact-form reveal reveal-delay" onSubmit={handleFormSubmit}>
+                <input
+                  type="text"
+                  name="_honey"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="form-honeypot"
+                  aria-hidden="true"
+                />
                 {formSent ? (
                   <div className="form-success">
                     <span>
@@ -1309,10 +1365,18 @@ function App() {
                     </span>
                     <h3>Zapytanie zostało wysłane!</h3>
                     <p>
-                      Dziękujemy za wiadomość. Skontaktujemy się z Tobą najszybciej jak to możliwe. W pilnych
-                      sprawach zadzwoń pod numer <strong>+48 502 424 435</strong>.
+                      Dziękujemy za wiadomość — zgłoszenie trafiło na adres{' '}
+                      <strong>{CONTACT_EMAIL}</strong>. Skontaktujemy się z Tobą najszybciej jak to możliwe.
+                      W pilnych sprawach zadzwoń pod numer <strong>+48 502 424 435</strong>.
                     </p>
-                    <button type="button" className="text-button" onClick={() => setFormSent(false)}>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        setFormSent(false)
+                        setFormError(null)
+                      }}
+                    >
                       Wyślij kolejne zapytanie <Icon name="arrow" size={15} />
                     </button>
                   </div>
@@ -1326,22 +1390,22 @@ function App() {
                     <div className="form-row">
                       <label>
                         Imię i nazwisko / Firma
-                        <input required type="text" placeholder="Np. Jan Kowalski" />
+                        <input required name="name" type="text" placeholder="Np. Jan Kowalski" />
                       </label>
                       <label>
                         Numer telefonu
-                        <input required type="tel" placeholder="+48 500 000 000" />
+                        <input required name="phone" type="tel" placeholder="+48 500 000 000" />
                       </label>
                     </div>
 
                     <div className="form-row">
                       <label>
                         Miejscowość inwestycji
-                        <input type="text" placeholder="Np. Bielsko-Biała, Jaworze..." />
+                        <input name="city" type="text" placeholder="Np. Bielsko-Biała, Jaworze..." />
                       </label>
                       <label>
                         Rodzaj obiektu
-                        <select defaultValue="Dom jednorodzinny">
+                        <select name="objectType" defaultValue="Dom jednorodzinny">
                           <option>Dom jednorodzinny</option>
                           <option>Mieszkanie</option>
                           <option>Firma / Biuro / Lokal usługowy</option>
@@ -1354,6 +1418,7 @@ function App() {
                     <label>
                       Zakres usług
                       <select
+                        name="service"
                         value={selectedFormService}
                         onChange={(e) => setSelectedFormService(e.target.value)}
                       >
@@ -1373,6 +1438,7 @@ function App() {
                     <label>
                       Opis zlecenia
                       <textarea
+                        name="message"
                         rows={4}
                         placeholder="Napisz krótko, czego dotyczy zlecenie (np. metraż, etap budowy, potrzebny termin lub opis usterki)..."
                       />
@@ -1393,8 +1459,22 @@ function App() {
                       </span>
                     </label>
 
-                    <button className="button button-primary submit-button" type="submit">
-                      Wyślij zapytanie o wycenę <Icon name="arrow" size={17} />
+                    {formError && (
+                      <div className="form-error" role="alert">
+                        <p>{formError}</p>
+                        <a href={`mailto:${CONTACT_EMAIL}?subject=Zapytanie%20o%20wycen%C4%99%20KD-ELECTRO`}>
+                          Otwórz program pocztowy ({CONTACT_EMAIL})
+                        </a>
+                      </div>
+                    )}
+
+                    <button
+                      className="button button-primary submit-button"
+                      type="submit"
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? 'Wysyłanie zapytania...' : 'Wyślij zapytanie o wycenę'}{' '}
+                      {!isSubmitting && <Icon name="arrow" size={17} />}
                     </button>
                   </>
                 )}
