@@ -1689,9 +1689,45 @@ h2 em {
   color: #9ee7ff;
 }
 
+.form-honeypot {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.form-error {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 7px;
+  background: rgba(255, 86, 86, 0.1);
+  border: 1px solid rgba(255, 110, 110, 0.4);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #ffb8b8;
+}
+
+.form-error p {
+  margin: 0 0 6px;
+}
+
+.form-error a {
+  color: var(--cyan);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .submit-button {
   width: 100%;
   margin-top: 4px;
+}
+
+.submit-button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+  transform: none;
 }
 
 .form-rodo-hint {
