@@ -756,9 +756,9 @@ function App() {
               </h1>
 
               <p className="hero-lede">
+                Szukasz zaufanego elektryka w <strong>Bielsku (Bielsko-Biała) lub na Śląsku</strong>?
                 Projektujemy, wykonujemy i modernizujemy instalacje silno- oraz niskoprądowe dla domów
-                jednorodzinnych, mieszkań i firm w <strong>Bielsku-Białej oraz na całym Śląsku</strong>.
-                Certyfikowane uprawnienia SEP, osobisty nadzór właścicielski i pełna dokumentacja do odbioru.
+                jednorodzinnych, mieszkań i firm — od rozdzielnicy po kompensację mocy biernej i pomiary SEP.
               </p>
 
               <div className="hero-actions">
@@ -894,9 +894,9 @@ function App() {
                 Solidne wykonawstwo, <em>rzetelne doradztwo</em> i bezpieczeństwo na lata.
               </h2>
               <p className="about-lead">
-                <strong>KD-ELECTRO Krystian Dudek</strong> to firma elektroinstalacyjna z siedzibą w
-                Bielsku-Białej, stworzona z myślą o inwestorach, którzy oczekują technicznej precyzji,
-                terminowości i partnerskiego podejścia.
+                <strong>KD-ELECTRO Krystian Dudek</strong> to doświadczony elektryk i firma
+                elektroinstalacyjna z siedzibą w Bielsku-Białej (Bielsko i cały powiat bielski), stworzona z
+                myślą o inwestorach, którzy oczekują technicznej precyzji, terminowości i partnerskiego podejścia.
               </p>
               <p className="about-body">
                 Realizujemy zarówno kompleksowe instalacje w nowo powstających domach jednorodzinnych i
@@ -1343,7 +1343,7 @@ function App() {
               </div>
 
               <div className="coverage-block">
-                <p className="coverage-title">Obszar działania (Bielsko-Biała i województwo śląskie):</p>
+                <p className="coverage-title">Elektryk Bielsko, Bielsko-Biała i województwo śląskie — obszar działania:</p>
                 <div className="cities-pills">
                   {servicedCities.map((city) => (
                     <span key={city}>{city}</span>
