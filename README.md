@@ -1,6 +1,6 @@
 # KD-ELECTRO — Strona WWW
 
-Nowoczesna strona internetowa firmy **KD-ELECTRO Krystian Dudek** (Bielsko-Biała) świadczącej usługi instalacji elektrycznych, modernizacji rozdzielnic, inteligentnego domu oraz pogotowia elektrycznego.
+Nowoczesna strona internetowa firmy **KD-ELECTRO Krystian Dudek** (Bielsko-Biała) świadczącej usługi instalacji elektrycznych, modernizacji rozdzielnic, pomiarów SEP, kompensacji mocy biernej oraz inteligentnego domu.
 
 ## Uruchomienie projektu
 

@@ -282,6 +282,24 @@ const services: ServiceItem[] = [
     image: '/images/realizacja-przemysl.jpg',
   },
   {
+    id: 'kompensacja-mocy-biernej',
+    category: 'przemysl',
+    categoryLabel: 'Optymalizacja kosztów',
+    icon: 'gauge',
+    title: 'Kompensacja mocy biernej',
+    shortDesc:
+      'Analiza faktur za energię, dobór oraz montaż układów kompensacji mocy biernej (baterie kondensatorów, dławiki, kompensatory SVG).',
+    fullDesc:
+      'Pomagamy firmom, zakładom usługowym oraz prosumentom z fotowoltaiką trwale wyeliminować wysokie opłaty za ponadnormatywny pobór energii biernej indukcyjnej i pojemnościowej. Przeprowadzamy pomiary analizatorem jakości zasilania, dobieramy optymalne urządzenie i montujemy układ pod klucz.',
+    scope: [
+      'Analiza faktur za energię elektryczną oraz pomiary parametrów sieci',
+      'Dobór i montaż baterii kondensatorów, dławików oraz kompensatorów SVG',
+      'Eliminacja kar za energię bierną indukcyjną i pojemnościową (m.in. przy PV)',
+      'Przeglądy okresowe, serwis i rozbudowa istniejących układów kompensacji',
+    ],
+    image: '/images/realizacja-przemysl.jpg',
+  },
+  {
     id: 'instalacje-firmy',
     category: 'przemysl',
     categoryLabel: 'Biznes i Przemysł',
@@ -298,24 +316,6 @@ const services: ServiceItem[] = [
       'Stała obsługa konserwacyjna i serwisowa dla firm oraz wspólnot',
     ],
     image: '/images/realizacja-przemysl.jpg',
-  },
-  {
-    id: 'pogotowie',
-    category: 'dom',
-    categoryLabel: 'Pomoc 24h / 7 dni',
-    icon: 'wrench',
-    title: 'Pogotowie elektryczne i serwis 24/7',
-    shortDesc:
-      'Szybka diagnostyka i bezpieczne usuwanie awarii zasilania, zwarć, wybitych zabezpieczeń oraz uszkodzeń instalacji.',
-    fullDesc:
-      'W przypadku nagłego braku prądu, zapachu spalenizny z rozdzielnicy czy powtarzającego się wyzwalania zabezpieczeń działamy sprawnie na terenie Bielska-Białej i okolic. Lokalizujemy faktyczną przyczynę usterki i trwale ją usuwamy.',
-    scope: [
-      'Szybka lokalizacja zwarć, przerw w obwodach i braku fazy',
-      'Wymiana upalonych zabezpieczeń, gniazd i połączeń w puszkach',
-      'Diagnostyka przyczyn wyzwalania wyłączników różnicowoprądowych RCD',
-      'Całodobowa pomoc awaryjna w Bielsku-Białej i powiecie bielskim',
-    ],
-    image: '/images/realizacja-pomiary.jpg',
   },
 ]
 
@@ -400,16 +400,16 @@ const projects: ProjectItem[] = [
   {
     id: 'proj-hala-powiat',
     category: 'teletechnika',
-    categoryTag: 'Firmy i Przemysł',
+    categoryTag: 'Kompensacja i Przemysł',
     location: 'Powiat bielski',
-    title: 'Trasy kablowe, gniazda siłowe 400V i oświetlenie LED w obiekcie firmowym',
+    title: 'Kompensacja mocy biernej, trasy kablowe i zasilanie 400V w obiekcie firmowym',
     summary:
-      'Rozbudowa instalacji zasilającej w hali warsztatowo-magazynowej: koryta stalowe, rozdzielnica obiektowa oraz energooszczędne oprawy przemysłowe.',
+      'Dobór i montaż układu kompensacji mocy biernej eliminującego opłaty na fakturze za prąd oraz rozbudowa zasilania 400V i oświetlenia LED w hali.',
     details: [
-      'Montaż ocynkowanych koryt i tras kablowych',
-      'Doprowadzenie obwodów trójfazowych 400V pod stanowiska maszyn',
-      'Wymiana oświetlenia na liniowe oprawy przemysłowe LED',
-      'Pomiary natężenia oświetlenia i skuteczności ochrony przeciwporażeniowej',
+      'Analiza faktur za energię i pomiary analizatorem jakości zasilania',
+      'Montaż i uruchomienie układu kompensacji mocy biernej',
+      'Ocynkowane trasy kablowe oraz obwody trójfazowe 400V pod maszyny',
+      'Energooszczędne oświetlenie LED i pomiary ochrony przeciwporażeniowej',
     ],
     image: '/images/realizacja-przemysl.jpg',
   },
@@ -496,6 +496,10 @@ const faqs = [
   {
     q: 'Na jakim obszarze realizujecie zlecenia?',
     a: 'Siedziba firmy KD-ELECTRO znajduje się w Bielsku-Białej (ul. Młyńska 49 lok. 5). Realizujemy zlecenia na terenie całego Bielska-Białej, powiatu bielskiego (m.in. Czechowice-Dziedzice, Jaworze, Szczyrk, Jasienica, Kozy, Wilkowice) oraz w miastach ościennych jak Żywiec, Skoczów, Cieszyn, Pszczyna i na terenie województwa śląskiego.',
+  },
+  {
+    q: 'Czym jest kompensacja mocy biernej i kiedy warto ją wykonać?',
+    a: 'Kompensacja mocy biernej polega na montażu odpowiednio dobranej baterii kondensatorów, dławików lub nowoczesnego kompensatora SVG, aby zlikwidować opłaty za ponadnormatywny pobór energii biernej (indukcyjnej lub pojemnościowej). W firmach, lokalach usługowych oraz przy instalacjach fotowoltaicznych inwestycja ta zazwyczaj zwraca się w ciągu kilku–kilkunastu miesięcy dzięki niższym rachunkom za prąd.',
   },
   {
     q: 'Czy podłączacie płyty indukcyjne z wpisem do karty gwarancyjnej producenta?',
@@ -639,7 +643,7 @@ function App() {
               <span>Pon–Pt: 07:00–16:00</span>
             </span>
             <span className="top-bar-emergency">
-              <i className="pulse-dot-sm" /> Pogotowie 24/7
+              <i className="pulse-dot-sm" /> Uprawnienia SEP E+D
             </span>
           </div>
           <div className="top-bar-right">
@@ -740,11 +744,11 @@ function App() {
               <div className="hero-domains">
                 <span>Instalacje elektryczne</span>
                 <i>•</i>
-                <span>Rozdzielnice i pomiary SEP</span>
+                <span>Kompensacja mocy biernej</span>
                 <i>•</i>
-                <span>Smart Home</span>
+                <span>Pomiary SEP</span>
                 <i>•</i>
-                <span>Alarmy i teletechnika</span>
+                <span>Smart Home i teletechnika</span>
               </div>
 
               <h1>
@@ -772,7 +776,7 @@ function App() {
                     <Icon name="phone" size={18} />
                   </span>
                   <div>
-                    <small>Szybki kontakt / Pogotowie 24/7</small>
+                    <small>Szybki kontakt i bezpłatne wyceny</small>
                     <strong>+48 502 424 435</strong>
                   </div>
                 </a>
@@ -851,11 +855,11 @@ function App() {
             </div>
             <div className="pillar-item">
               <span className="pillar-icon">
-                <Icon name="clock" size={22} />
+                <Icon name="gauge" size={22} />
               </span>
               <div>
-                <strong>Lokalny serwis i Pogotowie 24/7</strong>
-                <p>Szybki dojazd na terenie Bielska-Białej, Czechowic-Dziedzic, Żywca, Cieszyna i okolic.</p>
+                <strong>Kompensacja mocy biernej</strong>
+                <p>Audyt faktur, dobór i montaż układów eliminujących opłaty za energię bierną w firmach i przy PV.</p>
               </div>
             </div>
           </div>
@@ -915,8 +919,8 @@ function App() {
                 </div>
                 <div className="sector-box">
                   <Icon name="file-check" size={20} />
-                  <strong>Odbiory i wspólnoty</strong>
-                  <small>Pomiary odbiorcze, przeglądy 5-letnie i całodobowy serwis awaryjny</small>
+                  <strong>Odbiory i optymalizacja</strong>
+                  <small>Pomiary odbiorcze, przeglądy 5-letnie SEP i kompensacja mocy biernej</small>
                 </div>
               </div>
             </div>
@@ -954,7 +958,7 @@ function App() {
                 className={serviceFilter === 'dom' ? 'active' : ''}
                 onClick={() => setServiceFilter('dom')}
               >
-                Dom, Rozdzielnice i Awaria 24/7
+                Dom i Rozdzielnice
               </button>
               <button
                 type="button"
@@ -968,7 +972,7 @@ function App() {
                 className={serviceFilter === 'przemysl' ? 'active' : ''}
                 onClick={() => setServiceFilter('przemysl')}
               >
-                Pomiary SEP, Przyłącza i Firmy
+                Pomiary SEP, Kompensacja i Firmy
               </button>
             </div>
 
@@ -1300,7 +1304,7 @@ function App() {
                     <Icon name="phone" size={20} />
                   </span>
                   <div>
-                    <small>Telefon bezpośredni / Pogotowie 24/7</small>
+                    <small>Telefon bezpośredni (Bielsko-Biała i Śląsk)</small>
                     <strong>+48 502 424 435</strong>
                   </div>
                 </a>
@@ -1333,7 +1337,7 @@ function App() {
                   <div>
                     <small>Godziny otwarcia biura i prac</small>
                     <strong>Poniedziałek — Piątek: 07:00 — 16:00</strong>
-                    <span className="card-sub">Interwencje awaryjne (Pogotowie): 24h / 7 dni</span>
+                    <span className="card-sub">Instalacje elektryczne, pomiary SEP i kompensacja mocy biernej</span>
                   </div>
                 </div>
               </div>
@@ -1535,18 +1539,29 @@ function App() {
           <div className="footer-col">
             <p className="footer-col-title">Główne usługi</p>
             <div className="footer-links">
-              {services.slice(0, 6).map((s) => (
-                <a
-                  key={s.id}
-                  href="#kontakt"
-                  onClick={(e) => {
-                    e.preventDefault()
-                    handleAskForService(s.title)
-                  }}
-                >
-                  {s.title}
-                </a>
-              ))}
+              {services
+                .filter((s) =>
+                  [
+                    'instalacje-domowe',
+                    'rozdzielnice',
+                    'pomiary-sep',
+                    'kompensacja-mocy-biernej',
+                    'smart-home',
+                    'niskopradowe',
+                  ].includes(s.id)
+                )
+                .map((s) => (
+                  <a
+                    key={s.id}
+                    href="#kontakt"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      handleAskForService(s.title)
+                    }}
+                  >
+                    {s.title}
+                  </a>
+                ))}
             </div>
           </div>
 
@@ -1590,7 +1605,7 @@ function App() {
               <br />
               Biuro: Pon–Pt, 07:00–16:00
               <br />
-              <span className="footer-emergency">Pogotowie elektryczne: 24/7</span>
+              <span className="footer-emergency">Kompensacja mocy biernej • Pomiary SEP</span>
             </p>
           </div>
         </div>
