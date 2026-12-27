@@ -11,12 +11,18 @@ npm install
 # Uruchomienie serwera deweloperskiego
 npm run dev
 
+# Uruchomienie testów jednostkowych i integracyjnych formularza
+npm test
+
 # Zbudowanie wersji produkcyjnej
 npm run build
 
 # Podgląd wersji produkcyjnej
 npm run preview
 ```
+
+## Konfiguracja adresu e-mail formularza
+Docelowy adres odbiorczy formularza ustawia się zmienną środowiskową `VITE_CONTACT_EMAIL` (wzór w `.env.example`). Domyślnie używany jest adres `kontakt@kd-electro.pl`.
 
 ## Dane kontaktowe firmy
 - **Właściciel:** Krystian Dudek

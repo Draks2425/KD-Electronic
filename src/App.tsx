@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import './App.css'
+import { CONTACT_EMAIL, extractContactFields, submitContactForm } from './contactForm'
 
 type IconName =
   | 'arrow'
@@ -523,7 +524,6 @@ const servicedCities = [
 ]
 
 const CURRENT_YEAR = new Date().getFullYear()
-const CONTACT_EMAIL = 'kontakt@kdelectro.pl'
 
 function App() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -574,42 +574,17 @@ function App() {
   const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = event.currentTarget
-    const formData = new FormData(form)
+    const fields = extractContactFields(new FormData(form))
 
-    // Anti-spam honeypot check
-    if (String(formData.get('_honey') || '').trim() !== '') {
+    if (fields.honey && fields.honey.trim() !== '') {
       return
     }
 
     setIsSubmitting(true)
     setFormError(null)
 
-    const payload = {
-      'Imię i nazwisko / Firma': String(formData.get('name') || ''),
-      'Numer telefonu': String(formData.get('phone') || ''),
-      'Miejscowość inwestycji': String(formData.get('city') || 'Nie podano'),
-      'Rodzaj obiektu': String(formData.get('objectType') || ''),
-      'Zakres usług': String(formData.get('service') || 'Nie wybrano'),
-      'Opis zlecenia': String(formData.get('message') || 'Brak opisu'),
-      _subject: `Nowe zapytanie o wycenę — ${String(formData.get('name') || 'KD-ELECTRO')}`,
-      _template: 'table',
-      _captcha: 'false',
-    }
-
     try {
-      const response = await fetch(`https://formsubmit.co/ajax/${CONTACT_EMAIL}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
-      })
-
-      if (!response.ok) {
-        throw new Error('Request failed')
-      }
-
+      await submitContactForm(fields, CONTACT_EMAIL)
       setFormSent(true)
       form.reset()
       setSelectedFormService('')
@@ -657,9 +632,9 @@ function App() {
               <span>5.0 Google Maps</span>
             </a>
             <span className="top-bar-sep" />
-            <a href="mailto:kontakt@kdelectro.pl" className="top-bar-item">
+            <a href={`mailto:${CONTACT_EMAIL}`} className="top-bar-item">
               <Icon name="mail" size={14} />
-              <span>kontakt@kdelectro.pl</span>
+              <span>{CONTACT_EMAIL}</span>
             </a>
             <span className="top-bar-sep" />
             <a href="tel:+48502424435" className="top-bar-phone">
@@ -1309,13 +1284,13 @@ function App() {
                   </div>
                 </a>
 
-                <a className="contact-info-card" href="mailto:kontakt@kdelectro.pl">
+                <a className="contact-info-card" href={`mailto:${CONTACT_EMAIL}`}>
                   <span className="contact-card-icon">
                     <Icon name="mail" size={20} />
                   </span>
                   <div>
                     <small>Adres e-mail (projekty i zapytania)</small>
-                    <strong>kontakt@kdelectro.pl</strong>
+                    <strong>{CONTACT_EMAIL}</strong>
                   </div>
                 </a>
 
@@ -1601,7 +1576,7 @@ function App() {
                 <strong>+48 502 424 435</strong>
               </a>
               <br />
-              E-mail: <a href="mailto:kontakt@kdelectro.pl">kontakt@kdelectro.pl</a>
+              E-mail: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
               <br />
               Biuro: Pon–Pt, 07:00–16:00
               <br />
@@ -1764,7 +1739,7 @@ function App() {
             <p>
               <strong>1. Administrator danych:</strong> <strong>KD-ELECTRO Krystian Dudek</strong>, ul.
               Młyńska 49 lok. 5, 43-300 Bielsko-Biała (NIP: 5472261437, REGON: 545272430). Kontakt: tel.{' '}
-              <strong>+48 502 424 435</strong>, e-mail: <strong>kontakt@kdelectro.pl</strong>.
+              <strong>+48 502 424 435</strong>, e-mail: <strong>{CONTACT_EMAIL}</strong>.
             </p>
             <p>
               <strong>2. Cel i podstawa prawna:</strong> Dane podane dobrowolnie w formularzu lub rozmowie
