@@ -3,8 +3,27 @@ import {
   ContactValidationError,
   buildContactPayload,
   buildMailtoHref,
+  sanitizePolishPhoneInput,
   submitContactForm,
 } from './contactForm'
+
+describe('sanitizePolishPhoneInput', () => {
+  it('strips letters and formats up to 9 digits as XXX XXX XXX', () => {
+    expect(sanitizePolishPhoneInput('abc502def424435')).toBe('502 424 435')
+    expect(sanitizePolishPhoneInput('5024244359999')).toBe('502 424 435')
+    expect(sanitizePolishPhoneInput('abcdef')).toBe('')
+  })
+
+  it('strips +48 / 0048 prefix when pasted and caps at 9 national digits', () => {
+    expect(sanitizePolishPhoneInput('+48 502 424 435')).toBe('502 424 435')
+    expect(sanitizePolishPhoneInput('004850242443599')).toBe('502 424 435')
+    expect(sanitizePolishPhoneInput('48502424435')).toBe('502 424 435')
+  })
+
+  it('preserves 9-digit landlines starting with 48', () => {
+    expect(sanitizePolishPhoneInput('481234567')).toBe('481 234 567')
+  })
+})
 
 describe('buildContactPayload', () => {
   it('normalizes trimmed fields and applies defaults for optional inputs', () => {
@@ -105,7 +124,7 @@ describe('submitContactForm', () => {
     expect(mockFetch).not.toHaveBeenCalled()
   })
 
-  it('throws ContactValidationError when required name is blank or phone has <7 digits', async () => {
+  it('rejects blank names, letters in phone, fewer than 9 digits, and more than 9 digits', async () => {
     const mockFetch = vi.fn<typeof fetch>()
 
     await expect(
@@ -113,8 +132,16 @@ describe('submitContactForm', () => {
     ).rejects.toThrow(ContactValidationError)
 
     await expect(
-      submitContactForm({ name: 'Jan Kowalski', phone: '123' }, 'test@example.com', mockFetch)
-    ).rejects.toThrow('Podaj poprawny numer telefonu (minimum 7 cyfr).')
+      submitContactForm({ name: 'Jan', phone: '502abc424' }, 'test@example.com', mockFetch)
+    ).rejects.toThrow('Numer telefonu może zawierać wyłącznie cyfry (bez liter).')
+
+    await expect(
+      submitContactForm({ name: 'Jan Kowalski', phone: '12345678' }, 'test@example.com', mockFetch)
+    ).rejects.toThrow('Podaj poprawny 9-cyfrowy numer telefonu.')
+
+    await expect(
+      submitContactForm({ name: 'Jan Kowalski', phone: '1234567890' }, 'test@example.com', mockFetch)
+    ).rejects.toThrow('Podaj poprawny 9-cyfrowy numer telefonu.')
 
     expect(mockFetch).not.toHaveBeenCalled()
   })

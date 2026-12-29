@@ -5,6 +5,7 @@ import {
   ContactValidationError,
   buildMailtoHref,
   extractContactFields,
+  sanitizePolishPhoneInput,
   submitContactForm,
 } from './contactForm'
 
@@ -538,6 +539,7 @@ function App() {
   const [activeServiceModal, setActiveServiceModal] = useState<ServiceItem | null>(null)
   const [activeProjectModal, setActiveProjectModal] = useState<ProjectItem | null>(null)
   const [selectedFormService, setSelectedFormService] = useState('')
+  const [phoneValue, setPhoneValue] = useState('')
   const [openFaq, setOpenFaq] = useState<number | null>(0)
   const [formSent, setFormSent] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -631,6 +633,7 @@ function App() {
       await submitContactForm(fields, CONTACT_EMAIL)
       setFormSent(true)
       form.reset()
+      setPhoneValue('')
       setSelectedFormService('')
     } catch (error) {
       if (error instanceof ContactValidationError) {
@@ -1424,7 +1427,22 @@ function App() {
                       </label>
                       <label>
                         Numer telefonu
-                        <input required name="phone" type="tel" placeholder="+48 500 000 000" />
+                        <div className="phone-input-group">
+                          <span className="phone-prefix" aria-hidden="true">
+                            +48
+                          </span>
+                          <input
+                            required
+                            name="phone"
+                            type="tel"
+                            inputMode="numeric"
+                            autoComplete="tel-national"
+                            maxLength={11}
+                            placeholder="500 000 000"
+                            value={phoneValue}
+                            onChange={(e) => setPhoneValue(sanitizePolishPhoneInput(e.target.value))}
+                          />
+                        </div>
                       </label>
                     </div>
 
