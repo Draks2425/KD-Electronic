@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import './App.css'
-import { CONTACT_EMAIL, extractContactFields, submitContactForm } from './contactForm'
+import {
+  CONTACT_EMAIL,
+  ContactValidationError,
+  buildMailtoHref,
+  extractContactFields,
+  submitContactForm,
+} from './contactForm'
 
 type IconName =
   | 'arrow'
@@ -536,7 +542,37 @@ function App() {
   const [formSent, setFormSent] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
+  const [fallbackMailto, setFallbackMailto] = useState<string>(
+    `mailto:${CONTACT_EMAIL}?subject=Zapytanie%20o%20wycen%C4%99%20KD-ELECTRO`
+  )
   const [privacyOpen, setPrivacyOpen] = useState(false)
+  const submittingRef = useRef(false)
+
+  useEffect(() => {
+    const anyModalOpen = Boolean(activeServiceModal || activeProjectModal || privacyOpen)
+    if (!anyModalOpen && !mobileOpen) {
+      return
+    }
+
+    if (anyModalOpen) {
+      document.body.style.overflow = 'hidden'
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActiveServiceModal(null)
+        setActiveProjectModal(null)
+        setPrivacyOpen(false)
+        setMobileOpen(false)
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [activeServiceModal, activeProjectModal, privacyOpen, mobileOpen])
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -573,6 +609,12 @@ function App() {
 
   const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
+    // Synchronous lock prevents duplicate requests on rapid double-click or Enter spam
+    if (submittingRef.current) {
+      return
+    }
+
     const form = event.currentTarget
     const fields = extractContactFields(new FormData(form))
 
@@ -580,19 +622,26 @@ function App() {
       return
     }
 
+    submittingRef.current = true
     setIsSubmitting(true)
     setFormError(null)
+    setFallbackMailto(buildMailtoHref(fields, CONTACT_EMAIL))
 
     try {
       await submitContactForm(fields, CONTACT_EMAIL)
       setFormSent(true)
       form.reset()
       setSelectedFormService('')
-    } catch {
-      setFormError(
-        `Nie udało się wysłać zgłoszenia automatycznie. Zadzwoń pod +48 502 424 435 lub napisz bezpośrednio na ${CONTACT_EMAIL}.`
-      )
+    } catch (error) {
+      if (error instanceof ContactValidationError) {
+        setFormError(error.message)
+      } else {
+        setFormError(
+          `Nie udało się wysłać zgłoszenia automatycznie. Zadzwoń pod +48 502 424 435 lub wyślij wiadomość bezpośrednio na ${CONTACT_EMAIL}.`
+        )
+      }
     } finally {
+      submittingRef.current = false
       setIsSubmitting(false)
     }
   }
@@ -1301,7 +1350,9 @@ function App() {
                   <div>
                     <small>Siedziba firmy</small>
                     <strong>ul. Młyńska 49 lok. 5, 43-300 Bielsko-Biała</strong>
-                    <span className="card-sub">KD-ELECTRO Krystian Dudek • NIP: 5472261437</span>
+                    <span className="card-sub">
+                      KD-ELECTRO Krystian Dudek • NIP: 5472261437 • REGON: 545272430
+                    </span>
                   </div>
                 </div>
 
@@ -1434,16 +1485,15 @@ function App() {
                         >
                           Polityką prywatności (RODO)
                         </button>{' '}
-                        i wyrażam zgodę na kontakt telefoniczny lub mailowy w sprawie wyceny.
+                        i wyrażam zgodę na kontakt telefoniczny lub mailowy w celu obsługi tego zapytania
+                        (art. 398 PKE).
                       </span>
                     </label>
 
                     {formError && (
                       <div className="form-error" role="alert">
                         <p>{formError}</p>
-                        <a href={`mailto:${CONTACT_EMAIL}?subject=Zapytanie%20o%20wycen%C4%99%20KD-ELECTRO`}>
-                          Otwórz program pocztowy ({CONTACT_EMAIL})
-                        </a>
+                        <a href={fallbackMailto}>Otwórz program pocztowy ({CONTACT_EMAIL})</a>
                       </div>
                     )}
 
@@ -1586,7 +1636,10 @@ function App() {
         </div>
 
         <div className="container footer-bottom">
-          <span>© {CURRENT_YEAR} KD-ELECTRO Krystian Dudek. Wszelkie prawa zastrzeżone.</span>
+          <span>
+            © {CURRENT_YEAR} KD-ELECTRO Krystian Dudek. Wszelkie prawa zastrzeżone. Informacje na stronie nie
+            stanowią oferty handlowej w rozumieniu art. 66 § 1 KC.
+          </span>
           <a
             href="https://maps.app.goo.gl/8FgxMbvWqXbiQvqF7"
             target="_blank"
@@ -1734,7 +1787,7 @@ function App() {
             <button className="modal-close" onClick={() => setPrivacyOpen(false)} aria-label="Zamknij">
               <Icon name="x" />
             </button>
-            <p className="eyebrow">Informacje prawne • art. 13 RODO</p>
+            <p className="eyebrow">Informacje prawne • art. 13 RODO & PKE</p>
             <h2 id="privacy-title">RODO i polityka prywatności</h2>
             <p>
               <strong>1. Administrator danych:</strong> <strong>KD-ELECTRO Krystian Dudek</strong>, ul.
@@ -1742,25 +1795,29 @@ function App() {
               <strong>+48 502 424 435</strong>, e-mail: <strong>{CONTACT_EMAIL}</strong>.
             </p>
             <p>
-              <strong>2. Cel i podstawa prawna:</strong> Dane podane dobrowolnie w formularzu lub rozmowie
-              telefonicznej (imię/firma, numer telefonu, miejscowość, opis zlecenia) przetwarzane są wyłącznie
-              w celu przygotowania wyceny, odpowiedzi na zapytanie oraz realizacji usługi (art. 6 ust. 1 lit. b
-              i f RODO).
+              <strong>2. Cel, podstawa i dobrowolność:</strong> Dane podane w formularzu lub rozmowie
+              telefonicznej (imię/firma, numer telefonu, miejscowość, opis zlecenia) przetwarzane są w celu
+              przygotowania wyceny, odpowiedzi na zapytanie oraz zawarcia lub wykonania umowy (art. 6 ust. 1
+              lit. b i f RODO), a kontakt zwrotny odbywa się na podstawie zgody (art. 398 PKE). Podanie danych
+              jest dobrowolne, lecz niezbędne do odpowiedzi na zapytanie.
             </p>
             <p>
-              <strong>3. Okres przechowywania i odbiorcy:</strong> Dane przechowujemy przez okres niezbędny do
-              obsługi zapytania lub realizacji zlecenia oraz wypełnienia obowiązków prawnych. Nie sprzedajemy
-              ani nie przekazujemy danych podmiotom trzecim w celach marketingowych.
+              <strong>3. Odbiorcy danych i okres przechowywania:</strong> Dane nie są sprzedawane ani
+              udostępniane w celach marketingowych. W zakresie technicznym mogą być przetwarzane wyłącznie
+              przez dostawcę hostingu, poczty e-mail oraz usługę obsługi wysyłki formularza (FormSubmit) w
+              celu doręczenia wiadomości do Administratora. Dane przechowujemy przez czas obsługi zapytania lub
+              realizacji zlecenia oraz okres wymagany przepisami prawa.
             </p>
             <p>
-              <strong>4. Twoje prawa:</strong> Masz prawo dostępu do swoich danych, ich sprostowania,
-              usunięcia, ograniczenia przetwarzania, wniesienia sprzeciwu oraz złożenia skargi do Prezesa
-              Urzędu Ochrony Danych Osobowych (UODO).
+              <strong>4. Twoje prawa:</strong> Masz prawo dostępu do danych, ich sprostowania, usunięcia,
+              ograniczenia przetwarzania, przenoszenia, wniesienia sprzeciwu, cofnięcia zgody w dowolnym
+              momencie oraz wniesienia skargi do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193
+              Warszawa).
             </p>
             <p>
-              <strong>5. Cookies i bezpieczeństwo:</strong> Serwis nie wykorzystuje reklamowych,
-              analitycznych ani śledzących plików cookies, dlatego nie wymaga wyświetlania wyskakującego banera
-              zgody na cookies.
+              <strong>5. Cookies i narzędzia zewnętrzne:</strong> Serwis nie wykorzystuje reklamowych,
+              analitycznych ani śledzących plików cookies, dlatego nie wyświetla banera zgody na cookies.
+              Strona ładuje jedynie kroje pism Google Fonts oraz zawiera odnośniki do wizytówki w Google Maps.
             </p>
             <div className="privacy-modal-actions">
               <button className="button button-primary" onClick={() => setPrivacyOpen(false)}>

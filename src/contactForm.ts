@@ -3,6 +3,15 @@ export const DEFAULT_CONTACT_EMAIL = 'kontakt@kd-electro.pl'
 export const CONTACT_EMAIL =
   (import.meta.env.VITE_CONTACT_EMAIL as string | undefined)?.trim() || DEFAULT_CONTACT_EMAIL
 
+export const SUBMIT_TIMEOUT_MS = 15000
+
+export class ContactValidationError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'ContactValidationError'
+  }
+}
+
 export interface ContactFormFields {
   name: string
   phone: string
@@ -41,6 +50,20 @@ export function extractContactFields(formData: FormData): ContactFormFields {
 }
 
 /**
+ * Validates required contact fields (non-empty name and at least 7 digits in phone).
+ */
+export function validateContactFields(fields: ContactFormFields): void {
+  if (!fields.name.trim()) {
+    throw new ContactValidationError('Podaj imię i nazwisko lub nazwę firmy.')
+  }
+
+  const digitsCount = fields.phone.replace(/\D/g, '').length
+  if (digitsCount < 7) {
+    throw new ContactValidationError('Podaj poprawny numer telefonu (minimum 7 cyfr).')
+  }
+}
+
+/**
  * Builds a normalized Polish FormSubmit payload from contact form fields.
  */
 export function buildContactPayload(fields: ContactFormFields): ContactPayload {
@@ -64,50 +87,74 @@ export function buildContactPayload(fields: ContactFormFields): ContactPayload {
   }
 }
 
+/**
+ * Builds a pre-filled mailto: fallback URL preserving the user's entered details.
+ */
+export function buildMailtoHref(fields: ContactFormFields, email: string = CONTACT_EMAIL): string {
+  const payload = buildContactPayload(fields)
+  const subject = encodeURIComponent(payload._subject)
+  const lines = [
+    `Imię / Firma: ${payload['Imię i nazwisko / Firma']}`,
+    `Telefon: ${payload['Numer telefonu']}`,
+    `Miejscowość: ${payload['Miejscowość inwestycji']}`,
+    `Obiekt: ${payload['Rodzaj obiektu']}`,
+    `Usługa: ${payload['Zakres usług']}`,
+    `Opis: ${payload['Opis zlecenia']}`,
+  ]
+  const body = encodeURIComponent(lines.join('\n'))
+  return `mailto:${email}?subject=${subject}&body=${body}`
+}
+
 export interface SubmitResult {
   skipped: boolean
   email: string
 }
 
 /**
- * Sends a contact inquiry via FormSubmit AJAX endpoint.
+ * Sends a contact inquiry via FormSubmit AJAX endpoint with timeout protection.
  * Silently skips if the anti-spam honeypot field is filled.
  */
 export async function submitContactForm(
   fields: ContactFormFields,
   email: string = CONTACT_EMAIL,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs: number = SUBMIT_TIMEOUT_MS
 ): Promise<SubmitResult> {
   if (fields.honey && fields.honey.trim() !== '') {
     return { skipped: true, email }
   }
 
-  if (!fields.name.trim() || !fields.phone.trim()) {
-    throw new Error('Imię i numer telefonu są wymagane.')
-  }
+  validateContactFields(fields)
 
   const payload = buildContactPayload(fields)
+  const controller = new AbortController()
+  const timerId = setTimeout(() => controller.abort(), timeoutMs)
 
-  const response = await fetchImpl(`https://formsubmit.co/ajax/${encodeURIComponent(email)}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify(payload),
-  })
+  try {
+    const response = await fetchImpl(`https://formsubmit.co/ajax/${encodeURIComponent(email)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    })
 
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`)
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`)
+    }
+
+    const body = (await response.json().catch(() => null)) as
+      | { success?: boolean | string; message?: string }
+      | null
+
+    if (body && (body.success === false || body.success === 'false')) {
+      throw new Error(body.message || 'Błąd usługi wysyłki formularza')
+    }
+
+    return { skipped: false, email }
+  } finally {
+    clearTimeout(timerId)
   }
-
-  const body = (await response.json().catch(() => null)) as
-    | { success?: boolean | string; message?: string }
-    | null
-
-  if (body && (body.success === false || body.success === 'false')) {
-    throw new Error(body.message || 'Błąd usługi wysyłki formularza')
-  }
-
-  return { skipped: false, email }
 }

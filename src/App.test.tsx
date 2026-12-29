@@ -56,7 +56,60 @@ describe('KD-ELECTRO Contact Form integration', () => {
     })
   })
 
-  it('shows error alert and mailto fallback when network request fails', async () => {
+  it('prevents duplicate network requests when user double-clicks submit rapidly', async () => {
+    const user = userEvent.setup()
+    let resolveFetch!: (value: Response) => void
+    const pendingResponse = new Promise<Response>((resolve) => {
+      resolveFetch = resolve
+    })
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockReturnValue(pendingResponse)
+
+    render(<App />)
+
+    await user.type(screen.getByPlaceholderText('Np. Jan Kowalski'), 'Jan Dwuklik')
+    await user.type(screen.getByPlaceholderText('+48 500 000 000'), '502 424 435')
+    await user.click(screen.getByRole('checkbox'))
+
+    const submitBtn = screen.getByRole('button', { name: /Wyślij zapytanie o wycenę/i })
+    await user.dblClick(submitBtn)
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('button', { name: /Wysyłanie zapytania/i })).toBeDisabled()
+
+    resolveFetch(
+      new Response(JSON.stringify({ success: 'true' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Zapytanie zostało wysłane!')).toBeInTheDocument()
+    })
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows validation message and does not call fetch when phone has too few digits', async () => {
+    const user = userEvent.setup()
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
+
+    render(<App />)
+
+    await user.type(screen.getByPlaceholderText('Np. Jan Kowalski'), 'Jan Krótki')
+    await user.type(screen.getByPlaceholderText('+48 500 000 000'), '123')
+    await user.click(screen.getByRole('checkbox'))
+    await user.click(screen.getByRole('button', { name: /Wyślij zapytanie o wycenę/i }))
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Podaj poprawny numer telefonu (minimum 7 cyfr).'
+      )
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('shows error alert and pre-filled mailto fallback when network request fails', async () => {
     const user = userEvent.setup()
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Network down'))
 
@@ -72,9 +125,12 @@ describe('KD-ELECTRO Contact Form integration', () => {
     })
 
     expect(screen.getByText(/Nie udało się wysłać zgłoszenia automatycznie/i)).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: new RegExp(`Otwórz program pocztowy \\(${CONTACT_EMAIL}\\)`, 'i') })
-    ).toHaveAttribute('href', expect.stringContaining(`mailto:${CONTACT_EMAIL}`))
+    const fallbackLink = screen.getByRole('link', {
+      name: new RegExp(`Otwórz program pocztowy \\(${CONTACT_EMAIL}\\)`, 'i'),
+    })
+    const href = fallbackLink.getAttribute('href') || ''
+    expect(href).toContain(`mailto:${CONTACT_EMAIL}`)
+    expect(decodeURIComponent(href)).toContain('Jan Awaria')
   })
 
   it('does not submit when RODO checkbox is unchecked', async () => {
@@ -100,5 +156,18 @@ describe('KD-ELECTRO Contact Form integration', () => {
 
     const serviceSelect = screen.getByLabelText('Zakres usług') as HTMLSelectElement
     expect(serviceSelect.value).toBe('Instalacje elektryczne domowe')
+  })
+
+  it('opens and closes RODO modal with Escape key', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: /Polityką prywatności \(RODO\)/i }))
+    expect(screen.getByRole('dialog', { name: /RODO i polityka prywatności/i })).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(
+      screen.queryByRole('dialog', { name: /RODO i polityka prywatności/i })
+    ).not.toBeInTheDocument()
   })
 })
