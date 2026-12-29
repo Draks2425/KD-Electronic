@@ -10,6 +10,16 @@ afterEach(() => {
 })
 
 describe('KD-ELECTRO Contact Form integration', () => {
+  it('blocks letters and caps phone input strictly at 9 digits', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const phoneInput = screen.getByPlaceholderText('500 000 000') as HTMLInputElement
+    await user.type(phoneInput, 'abc502xyz424435999')
+
+    expect(phoneInput.value).toBe('502 424 435')
+  })
+
   it('submits inquiry payload via fetch and renders confirmation view', async () => {
     const user = userEvent.setup()
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -22,7 +32,7 @@ describe('KD-ELECTRO Contact Form integration', () => {
     render(<App />)
 
     await user.type(screen.getByPlaceholderText('Np. Jan Kowalski'), 'Krzysztof Testowy')
-    await user.type(screen.getByPlaceholderText('+48 500 000 000'), '502 123 456')
+    await user.type(screen.getByPlaceholderText('500 000 000'), '502123456')
     await user.type(screen.getByPlaceholderText('Np. Bielsko-Biała, Jaworze...'), 'Bielsko')
     await user.selectOptions(screen.getByLabelText('Zakres usług'), 'Kompensacja mocy biernej')
     await user.type(
@@ -68,7 +78,7 @@ describe('KD-ELECTRO Contact Form integration', () => {
     render(<App />)
 
     await user.type(screen.getByPlaceholderText('Np. Jan Kowalski'), 'Jan Dwuklik')
-    await user.type(screen.getByPlaceholderText('+48 500 000 000'), '502 424 435')
+    await user.type(screen.getByPlaceholderText('500 000 000'), '502424435')
     await user.click(screen.getByRole('checkbox'))
 
     const submitBtn = screen.getByRole('button', { name: /Wyślij zapytanie o wycenę/i })
@@ -90,20 +100,20 @@ describe('KD-ELECTRO Contact Form integration', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
-  it('shows validation message and does not call fetch when phone has too few digits', async () => {
+  it('shows validation message and does not call fetch when phone has fewer than 9 digits', async () => {
     const user = userEvent.setup()
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
 
     render(<App />)
 
     await user.type(screen.getByPlaceholderText('Np. Jan Kowalski'), 'Jan Krótki')
-    await user.type(screen.getByPlaceholderText('+48 500 000 000'), '123')
+    await user.type(screen.getByPlaceholderText('500 000 000'), '12345')
     await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: /Wyślij zapytanie o wycenę/i }))
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(
-        'Podaj poprawny numer telefonu (minimum 7 cyfr).'
+        'Podaj poprawny 9-cyfrowy numer telefonu.'
       )
     })
     expect(fetchSpy).not.toHaveBeenCalled()
@@ -116,7 +126,7 @@ describe('KD-ELECTRO Contact Form integration', () => {
     render(<App />)
 
     await user.type(screen.getByPlaceholderText('Np. Jan Kowalski'), 'Jan Awaria')
-    await user.type(screen.getByPlaceholderText('+48 500 000 000'), '500100200')
+    await user.type(screen.getByPlaceholderText('500 000 000'), '500100200')
     await user.click(screen.getByRole('checkbox'))
     await user.click(screen.getByRole('button', { name: /Wyślij zapytanie o wycenę/i }))
 
@@ -140,7 +150,7 @@ describe('KD-ELECTRO Contact Form integration', () => {
     render(<App />)
 
     await user.type(screen.getByPlaceholderText('Np. Jan Kowalski'), 'Jan Bez Zgody')
-    await user.type(screen.getByPlaceholderText('+48 500 000 000'), '500100200')
+    await user.type(screen.getByPlaceholderText('500 000 000'), '500100200')
     await user.click(screen.getByRole('button', { name: /Wyślij zapytanie o wycenę/i }))
 
     expect(fetchSpy).not.toHaveBeenCalled()

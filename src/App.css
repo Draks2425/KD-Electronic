@@ -1642,6 +1642,40 @@ h2 em {
   box-shadow: 0 0 0 3px rgba(102, 216, 255, 0.14);
 }
 
+.phone-input-group {
+  display: flex;
+  align-items: center;
+  margin-top: 7px;
+  background: #0b1119;
+  border: 1px solid var(--line-bright);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.phone-input-group:focus-within {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(102, 216, 255, 0.14);
+}
+
+.phone-prefix {
+  padding: 11px 10px 11px 13px;
+  color: var(--cyan);
+  font: 500 13.5px var(--mono);
+  background: rgba(40, 124, 255, 0.08);
+  border-right: 1px solid var(--line);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.phone-input-group input {
+  margin-top: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
 .contact-form input::placeholder,
 .contact-form textarea::placeholder {
   color: #5b6d82;

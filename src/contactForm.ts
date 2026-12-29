@@ -50,16 +50,51 @@ export function extractContactFields(formData: FormData): ContactFormFields {
 }
 
 /**
- * Validates required contact fields (non-empty name and at least 7 digits in phone).
+ * Sanitizes a Polish phone input to digits only, capped at 9 national digits
+ * and formatted as XXX XXX XXX. Strips optional +48 / 0048 prefix on paste.
+ */
+export function sanitizePolishPhoneInput(raw: string): string {
+  let cleaned = raw.trimStart()
+  if (/^(\+48|0048)/.test(cleaned)) {
+    cleaned = cleaned.replace(/^(\+48|0048)/, '')
+  }
+
+  let digits = cleaned.replace(/\D/g, '')
+  if (digits.length === 11 && digits.startsWith('48')) {
+    digits = digits.slice(2)
+  }
+
+  digits = digits.slice(0, 9)
+
+  if (digits.length <= 3) return digits
+  if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`
+  return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6, 9)}`
+}
+
+/**
+ * Validates required contact fields (non-empty name and exact 9-digit Polish phone).
  */
 export function validateContactFields(fields: ContactFormFields): void {
   if (!fields.name.trim()) {
     throw new ContactValidationError('Podaj imię i nazwisko lub nazwę firmy.')
   }
 
-  const digitsCount = fields.phone.replace(/\D/g, '').length
-  if (digitsCount < 7) {
-    throw new ContactValidationError('Podaj poprawny numer telefonu (minimum 7 cyfr).')
+  if (/[a-zA-ZąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(fields.phone)) {
+    throw new ContactValidationError('Numer telefonu może zawierać wyłącznie cyfry (bez liter).')
+  }
+
+  let normalized = fields.phone.trim()
+  if (/^(\+48|0048)/.test(normalized)) {
+    normalized = normalized.replace(/^(\+48|0048)/, '')
+  }
+
+  let digits = normalized.replace(/\D/g, '')
+  if (digits.length === 11 && digits.startsWith('48')) {
+    digits = digits.slice(2)
+  }
+
+  if (digits.length !== 9) {
+    throw new ContactValidationError('Podaj poprawny 9-cyfrowy numer telefonu.')
   }
 }
 
