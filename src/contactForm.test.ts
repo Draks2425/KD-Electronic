@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildContactPayload, submitContactForm } from './contactForm'
+import {
+  ContactValidationError,
+  buildContactPayload,
+  buildMailtoHref,
+  submitContactForm,
+} from './contactForm'
 
 describe('buildContactPayload', () => {
   it('normalizes trimmed fields and applies defaults for optional inputs', () => {
@@ -19,6 +24,26 @@ describe('buildContactPayload', () => {
       _template: 'table',
       _captcha: 'false',
     })
+  })
+})
+
+describe('buildMailtoHref', () => {
+  it('builds a mailto URL containing the entered details', () => {
+    const href = buildMailtoHref(
+      {
+        name: 'Marek Test',
+        phone: '502 424 435',
+        city: 'Bielsko',
+        service: 'Kompensacja mocy biernej',
+        message: 'Potrzebuję wyceny',
+      },
+      'wujek@example.pl'
+    )
+
+    expect(href).toContain('mailto:wujek@example.pl?subject=')
+    expect(decodeURIComponent(href)).toContain('Marek Test')
+    expect(decodeURIComponent(href)).toContain('Kompensacja mocy biernej')
+    expect(decodeURIComponent(href)).toContain('Potrzebuję wyceny')
   })
 })
 
@@ -54,6 +79,7 @@ describe('submitContactForm', () => {
       'Content-Type': 'application/json',
       Accept: 'application/json',
     })
+    expect(init?.signal).toBeInstanceOf(AbortSignal)
 
     const sentBody = JSON.parse(String(init?.body))
     expect(sentBody['Imię i nazwisko / Firma']).toBe('Anna Nowak')
@@ -79,12 +105,17 @@ describe('submitContactForm', () => {
     expect(mockFetch).not.toHaveBeenCalled()
   })
 
-  it('throws when required name or phone is blank', async () => {
+  it('throws ContactValidationError when required name is blank or phone has <7 digits', async () => {
     const mockFetch = vi.fn<typeof fetch>()
 
     await expect(
       submitContactForm({ name: '   ', phone: '500100200' }, 'test@example.com', mockFetch)
-    ).rejects.toThrow('Imię i numer telefonu są wymagane.')
+    ).rejects.toThrow(ContactValidationError)
+
+    await expect(
+      submitContactForm({ name: 'Jan Kowalski', phone: '123' }, 'test@example.com', mockFetch)
+    ).rejects.toThrow('Podaj poprawny numer telefonu (minimum 7 cyfr).')
+
     expect(mockFetch).not.toHaveBeenCalled()
   })
 
@@ -115,5 +146,25 @@ describe('submitContactForm', () => {
         mockFetch
       )
     ).rejects.toThrow('Form not activated')
+  })
+
+  it('aborts hung request after timeoutMs', async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'))
+          })
+        })
+    )
+
+    await expect(
+      submitContactForm(
+        { name: 'Jan Kowalski', phone: '500600700' },
+        'test@example.com',
+        mockFetch,
+        20
+      )
+    ).rejects.toThrow('Aborted')
   })
 })
